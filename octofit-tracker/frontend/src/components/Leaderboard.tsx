@@ -1,4 +1,35 @@
-import { CapabilityCard } from './CapabilityCard.js';
+import { useApiResource } from '../api/useApiResource.js';
+import type { LeaderboardEntry } from '../api/types.js';
+import { ResourcePanel } from './ResourcePanel.js';
+
 export default function Leaderboard() {
-  return <CapabilityCard title="Leaderboard" description="Compare team point totals." />;
+  const state = useApiResource<{ leaderboard: LeaderboardEntry[] }>('/api/leaderboard');
+  return (
+    <ResourcePanel
+      title="Leaderboard"
+      description="Compare team point totals."
+      state={state}
+      isEmpty={(data) => data.leaderboard.length === 0}
+      emptyMessage="No rankings yet."
+      errorMessage="Unable to load the leaderboard."
+    >
+      {(data) => (
+        <table className="table">
+          <thead>
+            <tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">Points</th></tr>
+          </thead>
+          <tbody>
+            {data.leaderboard.map((entry) => (
+              <tr key={entry.teamName}>
+                <td>{entry.rank}</td>
+                <td>{entry.teamName}</td>
+                <td>{entry.totalPoints}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </ResourcePanel>
+  );
 }
+
