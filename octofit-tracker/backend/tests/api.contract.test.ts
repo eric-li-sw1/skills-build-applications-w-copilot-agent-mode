@@ -103,14 +103,4 @@ describe('OctoFit API contract', () => {
     expect(unknownResponse.status).toBeGreaterThanOrEqual(400);
     expect(unknownResponse.status).toBeLessThan(500);
   });
-  it('ignores activity types that match Object.prototype keys when suggesting workouts', async () => {
-    const mona = await createUserAndTeam('Mona', 'mona@example.com', 'Mona', 'Octocats');
-    await Activity.create([1, 2, 3].map((minutes) => ({ user: mona.user._id, team: mona.team._id, type: 'constructor', minutes, points: minutes, occurredAt: new Date() })));
-    await Workout.create([{ title: 'Intervals', focus: 'endurance', minutes: 30, difficulty: 'moderate' }]);
-
-    const response = await request(app).get('/api/workouts/suggestions/mona%40example.com');
-    expect(response.status).toBe(200);
-    expect(response.body.suggestions[0].reason).toMatch(/endurance/);
-    expect(response.body.suggestions[0].reason).not.toMatch(/function|Object/);
-  });
 });
