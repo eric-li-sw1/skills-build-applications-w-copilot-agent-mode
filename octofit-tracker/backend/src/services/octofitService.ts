@@ -4,7 +4,7 @@ const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 const RECENT_ACTIVITY_LIMIT = 20;
 const GOAL_WEIGHT = 2;
 // Maps an activity type to the workout focus it trains; unknown types contribute nothing.
-const ACTIVITY_FOCUS: Record<string, string> = {
+const ACTIVITY_FOCUS = new Map<string, string>(Object.entries({
   run: 'endurance',
   cycle: 'endurance',
   swim: 'endurance',
@@ -14,7 +14,7 @@ const ACTIVITY_FOCUS: Record<string, string> = {
   yoga: 'mobility',
   stretch: 'mobility',
   walk: 'mobility',
-};
+}));
 
 function httpError(status: number, message: string) {
   return Object.assign(new Error(message), { status });
@@ -93,7 +93,7 @@ export async function suggestWorkouts(userEmail: string) {
   if (user.fitnessGoal) addScore(user.fitnessGoal, GOAL_WEIGHT);
   const typesByFocus = new Map<string, Set<string>>();
   for (const activity of recent) {
-    const focus: string | undefined = ACTIVITY_FOCUS[activity.type];
+    const focus = ACTIVITY_FOCUS.get(activity.type);
     if (!focus) continue;
     addScore(focus, 1);
     typesByFocus.set(focus, (typesByFocus.get(focus) ?? new Set<string>()).add(activity.type));
@@ -115,5 +115,3 @@ export async function suggestWorkouts(userEmail: string) {
         ].filter(Boolean).join(' and ')}.`,
     }));
 }
-
-export { User };
