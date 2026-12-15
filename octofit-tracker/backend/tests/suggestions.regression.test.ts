@@ -32,4 +32,13 @@ describe('workout suggestions regression', () => {
     expect(response.body.suggestions[0].reason).toMatch(/endurance/);
     expect(response.body.suggestions[0].reason).not.toMatch(/function|Object/);
   });
+
+  it('stores emails case-insensitively so mixed-case input is found', async () => {
+    await User.create({ name: 'Mona', email: '  Mona@Example.com ', fitnessGoal: 'endurance' });
+    const stored = await User.findOne({ name: 'Mona' }).lean();
+    expect(stored?.email).toBe('mona@example.com');
+
+    const response = await request(app).get('/api/workouts/suggestions/MONA%40example.com');
+    expect(response.status).toBe(200);
+  });
 });
