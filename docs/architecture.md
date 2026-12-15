@@ -30,20 +30,28 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep pages thin. All data access goes through one shared API client in `octofit-tracker/frontend/src`. Each route renders a loading state (`role="status"`), an empty state, or an error state (`role="alert"`), and the page contract tests check those states on every route.
+- Logic tier decision: Express routes in `octofit-tracker/backend/src` validate input and map errors to 4xx responses (never 500 for bad IDs or missing fields). Business rules such as points and leaderboard totals live in services, not in route handlers.
+- Data tier decision: Mongoose models enforce required fields with `validateSync()`-visible errors (User: name, email, fitnessGoal; Team: name, mascot, members defaults to `[]`; Activity: user, team, type, minutes, points, occurredAt; Workout: title, focus, minutes, difficulty). Seed data stays idempotent and must not touch unrelated records.
+- Activity tracking approach: `POST /api/activities` checks that `userId` and `teamId` are well-formed ObjectIds and that both documents exist. It returns `400` for missing or malformed fields and `404` for unknown references. The server computes `points` and `occurredAt`, then stores `user`, `team`, `type`, and `minutes`.
+- Team management approach: `POST /api/teams` returns `400` when `name` is missing. Created teams keep `name` and `mascot`, and optional `members` are stored as user IDs. `GET /api/teams` returns members.
+- Leaderboard approach: Aggregate activity `points` by team with a MongoDB aggregation, sort descending, and return `teamName`, `totalPoints`, and a 1-based `rank`.
+- Workout suggestions approach: Read the user by email (`404` if absent), then compare the user's goal and recent activity types with each workout's `focus`. Put the best match first and include a `reason` that names the matching goal or activity.
+
+### Baseline (before implementation)
+
+- Data tier: 4 of 5 tests fail. Only the seed test passes. The failing tests expect required-field validation on User, Team, Activity, and Workout.
+- API: 4 of 4 tests fail. Activity POST and teams POST both return `501` instead of `400`. The leaderboard returns `[]`. Workout suggestions return the wrong workout.
+- Frontend: 15 of 15 tests fail. Every page still shows "Implementation pending".
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`. A failure means a model is missing a required-field rule or a default, or the seed script no longer stays idempotent.
+- API command: `npm run test:api --prefix octofit-tracker/backend`. A `501` or empty result means the route is still a stub. A `500` means an unhandled cast or server error, which the contract forbids for bad input. A wrong `suggestions[0]` means the ranking logic is wrong.
+- Frontend command: `npm test --prefix octofit-tracker/frontend`. A failure on the "Implementation pending" text means the page is still a placeholder. A missing `role="alert"` or `role="status"` means the accessible state is missing.
+- Backend build command: `npm run build --prefix octofit-tracker/backend`. A failure means a TypeScript type error in the backend.
+- Frontend build command: `npm run build --prefix octofit-tracker/frontend`. A failure means a TypeScript or Vite error in the frontend.
+
+Run the data tests after each model change, the API tests after each route or service change, and the frontend tests once the API tests pass. Run both builds before handing off.
