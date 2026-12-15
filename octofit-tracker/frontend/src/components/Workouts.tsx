@@ -1,14 +1,14 @@
+import { getJson } from '../api/client.js';
 import { useApiResource } from '../api/useApiResource.js';
 import type { WorkoutSuggestion } from '../api/types.js';
 import { ResourcePanel } from './ResourcePanel.js';
 
 // The API has no login yet, so the suggestions page shows the seeded demo user.
 const DEMO_USER_EMAIL = 'mona@example.com';
+const path = `/api/workouts/suggestions/${encodeURIComponent(DEMO_USER_EMAIL)}`;
 
 export default function Workouts() {
-  const state = useApiResource<{ suggestions: WorkoutSuggestion[] }>(
-    `/api/workouts/suggestions/${encodeURIComponent(DEMO_USER_EMAIL)}`,
-  );
+  const state = useApiResource(() => getJson<{ suggestions: WorkoutSuggestion[] }>(path), path);
   return (
     <ResourcePanel
       title="Workout suggestions"

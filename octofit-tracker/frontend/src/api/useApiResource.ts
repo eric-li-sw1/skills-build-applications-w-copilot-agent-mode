@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react';
-import { getJson } from './client.js';
-
 export type ResourceState<T> =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'success'; data: T };
 
-export function useApiResource<T>(path: string): ResourceState<T> {
+// `key` identifies the request, so the effect reruns only when the path changes.
+export function useApiResource<T>(load: () => Promise<T>, key: string): ResourceState<T> {
   const [state, setState] = useState<ResourceState<T>>({ status: 'loading' });
 
   useEffect(() => {
     let active = true;
     setState({ status: 'loading' });
-    getJson<T>(path)
+    load()
       .then((data) => {
         if (active) setState({ status: 'success', data });
       })
@@ -22,7 +21,8 @@ export function useApiResource<T>(path: string): ResourceState<T> {
     return () => {
       active = false;
     };
-  }, [path]);
+    // `load` is intentionally omitted: callers pass a new closure each render, and `key` already identifies the request.
+  }, [key]);
 
   return state;
 }

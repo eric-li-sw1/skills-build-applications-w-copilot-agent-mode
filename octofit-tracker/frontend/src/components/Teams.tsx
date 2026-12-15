@@ -1,9 +1,12 @@
+import { getJson } from '../api/client.js';
 import { useApiResource } from '../api/useApiResource.js';
 import type { Team } from '../api/types.js';
 import { ResourcePanel } from './ResourcePanel.js';
 
+const path = '/api/teams';
+
 export default function Teams() {
-  const state = useApiResource<{ teams: Team[] }>('/api/teams');
+  const state = useApiResource(() => getJson<{ teams: Team[] }>(path), path);
   return (
     <ResourcePanel
       title="Teams"

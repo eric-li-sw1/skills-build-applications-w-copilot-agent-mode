@@ -1,9 +1,12 @@
+import { getJson } from '../api/client.js';
 import { useApiResource } from '../api/useApiResource.js';
 import type { LeaderboardEntry } from '../api/types.js';
 import { ResourcePanel } from './ResourcePanel.js';
 
+const path = '/api/leaderboard';
+
 export default function Leaderboard() {
-  const state = useApiResource<{ leaderboard: LeaderboardEntry[] }>('/api/leaderboard');
+  const state = useApiResource(() => getJson<{ leaderboard: LeaderboardEntry[] }>(path), path);
   return (
     <ResourcePanel
       title="Leaderboard"

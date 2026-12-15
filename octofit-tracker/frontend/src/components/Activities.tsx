@@ -1,9 +1,12 @@
+import { getJson } from '../api/client.js';
 import { useApiResource } from '../api/useApiResource.js';
 import type { Activity } from '../api/types.js';
 import { ResourcePanel } from './ResourcePanel.js';
 
+const path = '/api/activities';
+
 export default function Activities() {
-  const state = useApiResource<{ activities: Activity[] }>('/api/activities');
+  const state = useApiResource(() => getJson<{ activities: Activity[] }>(path), path);
   return (
     <ResourcePanel
       title="Activities"
